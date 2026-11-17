@@ -1,5 +1,8 @@
 package com.github.nderwin.qd.editor.boundary;
 
+import com.github.nderwin.qd.editor.control.CopyAction;
+import com.github.nderwin.qd.editor.control.CutAction;
+import com.github.nderwin.qd.editor.control.PasteAction;
 import com.github.nderwin.qd.control.I18n;
 import com.github.nderwin.qd.spi.boundary.ToolbarContributor;
 import jakarta.inject.Inject;

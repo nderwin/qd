@@ -1,5 +1,6 @@
 package com.github.nderwin.qd.editor.boundary;
 
+import com.github.nderwin.qd.editor.control.NewAction;
 import com.github.nderwin.qd.spi.boundary.MenuItemContributor;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;

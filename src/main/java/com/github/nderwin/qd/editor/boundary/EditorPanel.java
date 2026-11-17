@@ -1,5 +1,9 @@
 package com.github.nderwin.qd.editor.boundary;
 
+import com.github.nderwin.qd.editor.control.SaveAllAction;
+import com.github.nderwin.qd.editor.control.RedoAction;
+import com.github.nderwin.qd.editor.control.UndoAction;
+import com.github.nderwin.qd.editor.control.SaveAction;
 import com.github.nderwin.qd.boundary.MainFrame;
 import com.github.nderwin.qd.control.I18n;
 import com.github.nderwin.qd.editor.control.NewDocumentEvent;
@@ -8,6 +12,8 @@ import com.github.nderwin.qd.editor.control.RedoDocumentEvent;
 import com.github.nderwin.qd.editor.control.SaveAllDocumentEvent;
 import com.github.nderwin.qd.editor.control.SaveDocumentEvent;
 import com.github.nderwin.qd.editor.control.UndoDocumentEvent;
+import com.github.nderwin.qd.spi.boundary.UIListener;
+import io.quarkiverse.desktop.awt.RunOnEdt;
 import io.quarkus.logging.Log;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.event.Observes;
@@ -16,12 +22,14 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.awt.event.MouseEvent;
 import javax.swing.event.DocumentEvent;
+import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
+import org.kordamp.ikonli.swing.FontIcon;
 
 import module java.base;
 import module java.desktop;
 
 @Singleton
-public class EditorPanel extends JTabbedPane {
+public class EditorPanel extends JTabbedPane implements UIListener {
 
     private static final String DOCUMENT_PATH = "document.path";
     private static final String DOCUMENT_SAVED_TEXT = "document.savedText";
@@ -63,15 +71,12 @@ public class EditorPanel extends JTabbedPane {
         refreshActions();
     }
 
+    @RunOnEdt
     public void onNewDocument(@Observes final NewDocumentEvent evt) {
-        var textArea = createTextArea("");
-        textArea.putClientProperty(TAB_TITLE_BASE, null);
         var base = i18n.getMessage("tab.untitled");
         var title = (1 == untitledCounter) ? base : base + " " + untitledCounter;
         untitledCounter++;
-        textArea.putClientProperty(TAB_TITLE_BASE, title);
-        textArea.putClientProperty(TAB_TOOLTIP, null);
-        textArea.putClientProperty(DOCUMENT_SAVED_TEXT, "");
+        var textArea = createTextArea(null, "", title, null);
 
         var scrollPane = new JScrollPane(textArea);
 
@@ -83,6 +88,7 @@ public class EditorPanel extends JTabbedPane {
         refreshActions();
     }
 
+    @RunOnEdt
     public void onOpenDocument(@Observes final OpenDocumentEvent evt) {
         /* TODO
             - size limit for opening the file?
@@ -92,50 +98,81 @@ public class EditorPanel extends JTabbedPane {
                 - Close All action Ctrl+Shift+W
                 - Close Other action
          */
-        var path = evt.path().toAbsolutePath().normalize();
+        var fileChooser = new JFileChooser();
 
-        int existing = indexOfOpenFile(path);
-        if (0 <= existing) {
-            setSelectedIndex(existing);
-            return;
+        fileChooser.setMultiSelectionEnabled(true);
+        fileChooser.setDialogTitle(i18n.getMessage("dialog.open.title"));
+        fileChooser.setFileFilter(new FileNameExtensionFilter(
+                i18n.getMessage("filefilter.text"),
+                "txt"
+        ));
+        fileChooser.setAcceptAllFileFilterUsed(false);
+
+        if (null != currentDirectory) {
+            fileChooser.setCurrentDirectory(currentDirectory);
         }
 
-        var textArea = createTextArea(evt.content());
-        textArea.putClientProperty(DOCUMENT_PATH, path);
-        textArea.putClientProperty(DOCUMENT_SAVED_TEXT, evt.content());
+        if (JFileChooser.APPROVE_OPTION == fileChooser.showOpenDialog(mainFrame.get())) {
+            currentDirectory = fileChooser.getCurrentDirectory();
 
-        var scrollPane = new JScrollPane(textArea);
-        var title = evt.path().getFileName().toString();
-        var tooltip = evt.path().toAbsolutePath().toString();
+            for (var file : fileChooser.getSelectedFiles()) {
+                try {
+                    var text = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+                    var path = file.toPath().toAbsolutePath().normalize();
 
-        textArea.putClientProperty(TAB_TITLE_BASE, title);
-        textArea.putClientProperty(TAB_TOOLTIP, tooltip);
+                    int existing = indexOfOpenFile(path);
+                    if (0 <= existing) {
+                        setSelectedIndex(existing);
+                        return;
+                    }
 
-        addTab(title, scrollPane);
-        var index = indexOfComponent(scrollPane);
-        setTabComponentAt(index, createClosableTab(title, scrollPane, tooltip));
-        setToolTipTextAt(index, tooltip);
-        setSelectedComponent(scrollPane);
-        syncTab(textArea);
+                    var title = path.getFileName().toString();
+                    var tooltip = path.toAbsolutePath().toString();
+
+                    var textArea = createTextArea(path, text, title, tooltip);
+                    var scrollPane = new JScrollPane(textArea);
+
+                    addTab(title, scrollPane);
+                    var index = indexOfComponent(scrollPane);
+                    setTabComponentAt(index, createClosableTab(title, scrollPane, tooltip));
+                    setToolTipTextAt(index, tooltip);
+                    setSelectedComponent(scrollPane);
+                    syncTab(textArea);
+                } catch (final IOException ex) {
+                    Log.error("Could not open " + file, ex);
+                    JOptionPane.showMessageDialog(
+                            mainFrame.get(),
+                            i18n.getMessage("dialog.error.open.message") + " " + file.getAbsolutePath(),
+                            i18n.getMessage("dialog.error.open.title"),
+                            JOptionPane.ERROR_MESSAGE
+                    );
+
+                    return;
+                }
+            }
+        }
+
         refreshActions();
     }
 
+    @RunOnEdt
     public void onSaveDocument(@Observes final SaveDocumentEvent evt) {
         saveDocument(getActiveTextArea());
     }
 
+    @RunOnEdt
     public void onSaveAllDocument(@Observes final SaveAllDocumentEvent evt) {
         for (int t = 0; t < getTabCount(); t++) {
             var component = getComponentAt(t);
             if (component instanceof final JScrollPane scrollPane
                     && scrollPane.getViewport().getView() instanceof final JTextArea textArea
                     && isDirty(textArea)) {
-                // TODO - if not previously saved, prompt user for new file location and name
                 saveDocument(textArea);
             }
         }
     }
 
+    @RunOnEdt
     public void onUndoDocument(@Observes final UndoDocumentEvent evt) {
         var textArea = getActiveTextArea();
         if (null == textArea) {
@@ -152,6 +189,7 @@ public class EditorPanel extends JTabbedPane {
         }
     }
 
+    @RunOnEdt
     public void onRedoDocument(@Observes final RedoDocumentEvent evt) {
         var textArea = getActiveTextArea();
         if (null == textArea) {
@@ -168,11 +206,37 @@ public class EditorPanel extends JTabbedPane {
         }
     }
 
-    private JTextArea createTextArea(final String text) {
+    @Override
+    public Optional<FontIcon> getSmallIcon() {
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<FontIcon> getLargeIcon() {
+        return Optional.empty();
+    }
+
+    @Override
+    public void uiRefreshed() {
+        for (int i = 0; i < getTabCount(); i++) {
+            var tab = (JPanel) getTabComponentAt(i);
+            for (var c : tab.getComponents()) {
+                if (c instanceof JButton jb) {
+                    ((FontIcon) jb.getIcon()).setIconColor(jb.getForeground());
+                }
+            }
+        }
+    }
+
+    private JTextArea createTextArea(final Path path, final String text, final String title, final String tooltip) {
         var textArea = new JTextArea(text);
         textArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
         textArea.setLineWrap(true);
         textArea.setWrapStyleWord(true);
+        textArea.putClientProperty(DOCUMENT_PATH, path);
+        textArea.putClientProperty(DOCUMENT_SAVED_TEXT, text);
+        textArea.putClientProperty(TAB_TITLE_BASE, title);
+        textArea.putClientProperty(TAB_TOOLTIP, tooltip);
 
         var undoManager = new UndoManager();
         textArea.getDocument().addUndoableEditListener(e -> undoManager.addEdit(e.getEdit()));
@@ -228,7 +292,7 @@ public class EditorPanel extends JTabbedPane {
         tab.addMouseListener(selectTab);
         label.addMouseListener(selectTab);
 
-        var close = new JButton("×");
+        var close = new JButton(FontIcon.of(BootstrapIcons.X, 16, label.getForeground()));
         close.setFocusable(false);
         close.setBorderPainted(false);
         close.setContentAreaFilled(false);
@@ -374,7 +438,7 @@ public class EditorPanel extends JTabbedPane {
 
         boolean dirty = false;
         UndoManager undoManager = null;
-        if (hasDoc) {
+        if (hasDoc && null != textArea) {
             dirty = isDirty(textArea);
             final var umObj = textArea.getClientProperty(DOCUMENT_UNDO_MANAGER);
             if (umObj instanceof final UndoManager um) {

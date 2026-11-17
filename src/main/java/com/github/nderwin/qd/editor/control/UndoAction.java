@@ -1,7 +1,6 @@
-package com.github.nderwin.qd.editor.boundary;
+package com.github.nderwin.qd.editor.control;
 
 import com.github.nderwin.qd.control.I18n;
-import com.github.nderwin.qd.editor.control.UndoDocumentEvent;
 import com.github.nderwin.qd.spi.boundary.UIListener;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.event.Event;
