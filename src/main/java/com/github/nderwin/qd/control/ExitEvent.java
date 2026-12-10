@@ -1,4 +1,4 @@
 package com.github.nderwin.qd.control;
 
-public record ApplicationExitEvent() {
+public record ExitEvent() {
 }

@@ -1,0 +1,8 @@
+[tools]
+java = "25"
+
+[tasks]
+dev = "./mvnw quarkus:dev"
+test = "./mvnw test"
+package = "./mvnw package"
+native = "./mvnw package -Dnative -Dquarkus.native.container-build=true"

@@ -72,7 +72,7 @@ public class EditorPanel extends JTabbedPane implements UIListener {
     }
 
     @RunOnEdt
-    public void onNewDocument(@Observes final NewDocumentEvent evt) {
+    void onNewDocument(@Observes final NewDocumentEvent evt) {
         var base = i18n.getMessage("tab.untitled");
         var title = (1 == untitledCounter) ? base : base + " " + untitledCounter;
         untitledCounter++;
@@ -89,7 +89,7 @@ public class EditorPanel extends JTabbedPane implements UIListener {
     }
 
     @RunOnEdt
-    public void onOpenDocument(@Observes final OpenDocumentEvent evt) {
+    void onOpenDocument(@Observes final OpenDocumentEvent evt) {
         /* TODO
             - size limit for opening the file?
             - options for line wrap
@@ -156,12 +156,12 @@ public class EditorPanel extends JTabbedPane implements UIListener {
     }
 
     @RunOnEdt
-    public void onSaveDocument(@Observes final SaveDocumentEvent evt) {
+    void onSaveDocument(@Observes final SaveDocumentEvent evt) {
         saveDocument(getActiveTextArea());
     }
 
     @RunOnEdt
-    public void onSaveAllDocument(@Observes final SaveAllDocumentEvent evt) {
+    void onSaveAllDocument(@Observes final SaveAllDocumentEvent evt) {
         for (int t = 0; t < getTabCount(); t++) {
             var component = getComponentAt(t);
             if (component instanceof final JScrollPane scrollPane
@@ -173,7 +173,7 @@ public class EditorPanel extends JTabbedPane implements UIListener {
     }
 
     @RunOnEdt
-    public void onUndoDocument(@Observes final UndoDocumentEvent evt) {
+    void onUndoDocument(@Observes final UndoDocumentEvent evt) {
         var textArea = getActiveTextArea();
         if (null == textArea) {
             return;
@@ -190,7 +190,7 @@ public class EditorPanel extends JTabbedPane implements UIListener {
     }
 
     @RunOnEdt
-    public void onRedoDocument(@Observes final RedoDocumentEvent evt) {
+    void onRedoDocument(@Observes final RedoDocumentEvent evt) {
         var textArea = getActiveTextArea();
         if (null == textArea) {
             return;

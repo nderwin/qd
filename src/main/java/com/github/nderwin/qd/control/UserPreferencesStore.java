@@ -4,12 +4,12 @@ import com.github.nderwin.qd.boundary.WindowGeometry;
 import com.github.nderwin.qd.boundary.WindowPersistence;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
-import java.util.Optional;
-import java.util.prefs.BackingStoreException;
-import java.util.prefs.Preferences;
 
 import static com.github.nderwin.qd.boundary.WindowGeometry.DEFAULT;
 import static java.awt.Frame.NORMAL;
+
+import module java.base;
+import module java.prefs;
 
 @ApplicationScoped
 public class UserPreferencesStore {

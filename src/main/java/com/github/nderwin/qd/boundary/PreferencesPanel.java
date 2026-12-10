@@ -5,8 +5,8 @@ import com.github.nderwin.qd.control.UserPreferencesStore;
 import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import java.util.stream.IntStream;
 
+import module java.base;
 import module java.desktop;
 
 @Singleton
