@@ -10,8 +10,8 @@ import com.formdev.flatlaf.themes.FlatMacLightLaf;
 import com.github.nderwin.qd.spi.boundary.UIListener;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.inject.spi.CDI;
-import java.util.Arrays;
 
+import module java.base;
 import module java.desktop;
 
 public interface LafSupport {

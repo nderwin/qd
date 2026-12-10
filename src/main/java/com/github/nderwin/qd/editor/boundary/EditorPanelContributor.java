@@ -3,8 +3,8 @@ package com.github.nderwin.qd.editor.boundary;
 import com.github.nderwin.qd.spi.boundary.ContentContributor;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import java.awt.BorderLayout;
-import javax.swing.JPanel;
+
+import module java.desktop;
 
 @Singleton
 public class EditorPanelContributor implements ContentContributor {

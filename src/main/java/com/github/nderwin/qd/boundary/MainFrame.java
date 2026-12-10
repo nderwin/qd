@@ -1,20 +1,24 @@
 package com.github.nderwin.qd.boundary;
 
-import com.github.nderwin.qd.control.ApplicationExitEvent;
+import com.github.nderwin.qd.control.ExitEvent;
 import com.github.nderwin.qd.control.I18n;
 import com.github.nderwin.qd.control.UserPreferencesStore;
 import com.github.nderwin.qd.spi.boundary.ContentContributor;
 import com.github.nderwin.qd.spi.boundary.MenuContributor;
 import com.github.nderwin.qd.spi.boundary.ToolbarContributor;
 import io.quarkiverse.desktop.awt.DesktopStartupEvent;
+import io.quarkiverse.desktop.awt.RunOnEdt;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import java.util.ArrayList;
-import java.util.Comparator;
+import javax.swing.Timer;
 
+import static javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW;
+import static javax.swing.WindowConstants.HIDE_ON_CLOSE;
+
+import module java.base;
 import module java.desktop;
 
 @Singleton
@@ -45,6 +49,16 @@ public class MainFrame extends JFrame {
 
     @Inject
     UserPreferencesStore prefStore;
+
+    @Inject
+    Instance<AboutPanel> aboutPanel;
+
+    @Inject
+    Instance<PreferencesPanel> panel;
+
+    private JDialog dialog;
+
+    private JDialog aboutDialog;
 
     /**
      * Last trusted, non-maximized window geometry (what gets persisted).
@@ -110,9 +124,91 @@ public class MainFrame extends JFrame {
         setVisible(true);
     }
 
-    void onExit(@Observes final ApplicationExitEvent event) {
+    @RunOnEdt
+    void onExit(@Observes final ExitEvent event) {
         flushPreferences();
         dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING));
+    }
+
+    @RunOnEdt
+    void onAbout(@Observes final AboutEvent event) {
+        if (null == aboutDialog) {
+            aboutDialog = new JDialog(
+                    this,
+                    i18n.getMessage("dialog.about.title"),
+                    true
+            );
+            aboutDialog.setResizable(false);
+            aboutDialog.setDefaultCloseOperation(HIDE_ON_CLOSE);
+            SwingUtilities.updateComponentTreeUI(aboutPanel.get());
+            aboutDialog.add(aboutPanel.get());
+            aboutDialog.getRootPane().setDefaultButton(aboutPanel.get().getCloseButton());
+
+            var escape = KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0);
+            aboutDialog.getRootPane().registerKeyboardAction(
+                    ae -> aboutPanel.get().getCloseButton().doClick(),
+                    escape,
+                    WHEN_IN_FOCUSED_WINDOW
+            );
+
+            aboutDialog.pack();
+        } else {
+            SwingUtilities.updateComponentTreeUI(aboutDialog);
+            aboutDialog.validate();
+        }
+
+        aboutDialog.setLocationRelativeTo(this);
+        aboutDialog.setVisible(true);
+    }
+
+    @RunOnEdt
+    void onPreferences(@Observes final PreferencesEvent event) {
+        final var current = prefStore.loadLookAndFeel();
+        panel.get().setSelectedLookAndFeel(null == current ? LafSupport.DEFAULT_LAF : current);
+
+        if (null == dialog) {
+            dialog = new JDialog(
+                    this,
+                    i18n.getMessage("dialog.preferences.title"),
+                    true
+            );
+            dialog.setResizable(false);
+            dialog.setDefaultCloseOperation(HIDE_ON_CLOSE);
+            SwingUtilities.updateComponentTreeUI(panel.get());
+            dialog.add(panel.get());
+
+            final var okButton = panel.get().getOkButton();
+            okButton.addActionListener(ae -> {
+                final var selected = panel.get().getSelectedLookAndFeel();
+                if (null == selected) {
+                    return;
+                }
+
+                LafSupport.apply(selected);
+                prefStore.saveLookAndFeel(selected);
+                dialog.setVisible(false);
+            });
+
+            final var cancelButton = panel.get().getCancelButton();
+            cancelButton.addActionListener(ae -> dialog.setVisible(false));
+
+            dialog.getRootPane().setDefaultButton(okButton);
+
+            final var escape = KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0);
+            dialog.getRootPane().registerKeyboardAction(
+                    ae -> cancelButton.doClick(),
+                    escape,
+                    WHEN_IN_FOCUSED_WINDOW
+            );
+
+            dialog.pack();
+        } else {
+            SwingUtilities.updateComponentTreeUI(dialog);
+            dialog.validate();
+        }
+
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
     }
 
     private void installWindowListeners() {

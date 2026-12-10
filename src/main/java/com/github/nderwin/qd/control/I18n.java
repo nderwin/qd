@@ -1,15 +1,13 @@
 package com.github.nderwin.qd.control;
 
 import io.quarkus.logging.Log;
-import jakarta.enterprise.context.ApplicationScoped;
-import java.util.Locale;
-import java.util.MissingResourceException;
-import java.util.ResourceBundle;
+import jakarta.inject.Singleton;
 
+import module java.base;
 import module java.desktop;
 
-@ApplicationScoped
-public class I18n {
+@Singleton
+public final class I18n {
 
     private volatile ResourceBundle bundle;
 

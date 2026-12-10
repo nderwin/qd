@@ -1,7 +1,5 @@
-package com.github.nderwin.qd.boundary;
+package com.github.nderwin.qd.control;
 
-import com.github.nderwin.qd.control.ApplicationExitEvent;
-import com.github.nderwin.qd.control.I18n;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
@@ -16,7 +14,7 @@ public class ExitAction extends AbstractAction {
     I18n i18n;
 
     @Inject
-    Event<ApplicationExitEvent> exitEvent;
+    Event<ExitEvent> exitEvent;
 
     @PostConstruct
     public void init() {
@@ -26,7 +24,7 @@ public class ExitAction extends AbstractAction {
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        exitEvent.fire(new ApplicationExitEvent());
+        exitEvent.fire(new ExitEvent());
     }
 
 }

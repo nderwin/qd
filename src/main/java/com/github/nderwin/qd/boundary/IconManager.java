@@ -4,8 +4,8 @@ import com.github.nderwin.qd.control.I18n;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import java.io.IOException;
 
+import module java.base;
 import module java.desktop;
 
 @ApplicationScoped

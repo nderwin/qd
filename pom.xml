@@ -42,6 +42,11 @@
             <version>0.2.1</version>
         </dependency>
         <dependency>
+            <groupId>io.quarkiverse.desktop</groupId>
+            <artifactId>quarkus-desktop-awt</artifactId>
+            <version>0.2.1</version>
+        </dependency>
+        <dependency>
             <groupId>com.formdev</groupId>
             <artifactId>flatlaf</artifactId>
             <version>3.7.2</version>
@@ -61,6 +66,12 @@
             <groupId>org.kordamp.ikonli</groupId>
             <artifactId>ikonli-bootstrapicons-pack</artifactId>
             <version>12.4.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>io.quarkiverse.jasperreports</groupId>
+            <artifactId>quarkus-jasperreports</artifactId>
+            <version>1.4.4</version>
         </dependency>
 
         <dependency>
@@ -101,6 +112,13 @@
                 <version>${compiler-plugin.version}</version>
                 <configuration>
                     <parameters>true</parameters>
+                </configuration>
+            </plugin>
+            <plugin>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <propertiesEncoding>UTF-8</propertiesEncoding>
                 </configuration>
             </plugin>
             <plugin>

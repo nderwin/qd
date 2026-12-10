@@ -10,6 +10,7 @@ import com.github.nderwin.qd.editor.control.SaveDocumentEvent;
 import com.github.nderwin.qd.editor.control.UndoDocumentEvent;
 import com.github.nderwin.qd.spi.boundary.UIListener;
 import io.quarkus.logging.Log;
+import io.quarkiverse.desktop.awt.RunOnEdt;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Instance;
@@ -66,12 +67,13 @@ public class EditorPanel extends JTabbedPane implements UIListener {
         refreshActions();
     }
 
-    public void onNewDocument(@Observes final NewDocumentEvent evt) {
-        var textArea = createTextArea("");
-        textArea.putClientProperty(TAB_TITLE_BASE, null);
+    @RunOnEdt
+    void onNewDocument(@Observes final NewDocumentEvent evt) {
         var base = i18n.getMessage("tab.untitled");
         var title = (1 == untitledCounter) ? base : base + " " + untitledCounter;
         untitledCounter++;
+
+        var textArea = createTextArea("");
         textArea.putClientProperty(TAB_TITLE_BASE, title);
         textArea.putClientProperty(TAB_TOOLTIP, null);
         textArea.putClientProperty(DOCUMENT_SAVED_TEXT, "");
@@ -86,7 +88,8 @@ public class EditorPanel extends JTabbedPane implements UIListener {
         refreshActions();
     }
 
-    public void onOpenDocument(@Observes final OpenDocumentEvent evt) {
+    @RunOnEdt
+    void onOpenDocument(@Observes final OpenDocumentEvent evt) {
         /* TODO
             - size limit for opening the file?
             - options for line wrap
@@ -123,11 +126,13 @@ public class EditorPanel extends JTabbedPane implements UIListener {
         refreshActions();
     }
 
-    public void onSaveDocument(@Observes final SaveDocumentEvent evt) {
+    @RunOnEdt
+    void onSaveDocument(@Observes final SaveDocumentEvent evt) {
         saveDocument(getActiveTextArea());
     }
 
-    public void onSaveAllDocument(@Observes final SaveAllDocumentEvent evt) {
+    @RunOnEdt
+    void onSaveAllDocument(@Observes final SaveAllDocumentEvent evt) {
         for (int t = 0; t < getTabCount(); t++) {
             var component = getComponentAt(t);
             if (component instanceof final JScrollPane scrollPane
@@ -139,7 +144,8 @@ public class EditorPanel extends JTabbedPane implements UIListener {
         }
     }
 
-    public void onUndoDocument(@Observes final UndoDocumentEvent evt) {
+    @RunOnEdt
+    void onUndoDocument(@Observes final UndoDocumentEvent evt) {
         var textArea = getActiveTextArea();
         if (null == textArea) {
             return;
@@ -155,7 +161,8 @@ public class EditorPanel extends JTabbedPane implements UIListener {
         }
     }
 
-    public void onRedoDocument(@Observes final RedoDocumentEvent evt) {
+    @RunOnEdt
+    void onRedoDocument(@Observes final RedoDocumentEvent evt) {
         var textArea = getActiveTextArea();
         if (null == textArea) {
             return;
